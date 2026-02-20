@@ -1,0 +1,16 @@
+resources:
+  pipelines:
+    pipeline_bookstore_pro:
+      name: Bookstore Pro Pipeline Bundle
+      configuration:
+        dataset_path: /Volumes/workspace/bookstore_eng_pro/dataset
+      libraries:
+        - glob:
+            include: "../src/7 - ETL Pipelines/Bookstore Pro Pipeline/**"
+      schema: ${var.schema}
+      continuous: false
+      photon: true
+      channel: CURRENT
+      catalog: ${var.catalog}
+      serverless: true
+      root_path: "../src/7 - ETL Pipelines/Bookstore Pro Pipeline"

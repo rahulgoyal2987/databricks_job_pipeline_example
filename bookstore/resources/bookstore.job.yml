@@ -1,0 +1,72 @@
+resources:
+  jobs:
+    bookstore_job:
+      name: bookstore_job
+      tasks:
+        - task_key: Land_New_data
+          notebook_task:
+            notebook_path: /Workspace/Users/rahgoyal3@publicisgroupe.net/Databricks-Certified-Data-Engineer-Professional/7
+              - ETL Pipelines/Job V2 Tasks/Task 1 - Land New Data
+            source: WORKSPACE
+          environment_key: Default
+        - task_key: has_new_file
+          depends_on:
+            - task_key: Land_New_data
+          condition_task:
+            op: GREATER_THAN
+            left: "{{tasks.Land_New_data.values.num_new_files}}"
+            right: "0"
+        - task_key: ETL
+          depends_on:
+            - task_key: has_new_file
+              outcome: "true"
+          pipeline_task:
+            pipeline_id: ${resources.pipelines.pipeline_bookstore_pro.id}
+            full_refresh: false
+        - task_key: List_Tables
+          depends_on:
+            - task_key: ETL
+          notebook_task:
+            notebook_path: /Workspace/Users/rahgoyal3@publicisgroupe.net/Databricks-Certified-Data-Engineer-Professional/7
+              - ETL Pipelines/Job V2 Tasks/Task 3 - List Tables
+            source: WORKSPACE
+          environment_key: Default
+        - task_key: Table_Iterator
+          depends_on:
+            - task_key: List_Tables
+          for_each_task:
+            inputs: "{{tasks.List_Tables.values.tables}}"
+            task:
+              task_key: Analysis_Iteration
+              notebook_task:
+                notebook_path: /Workspace/Users/rahgoyal3@publicisgroupe.net/Databricks-Certified-Data-Engineer-Professional/7
+                  - ETL Pipelines/Job V2 Tasks/Task 4 - Analyze Table
+                base_parameters:
+                  table_name: "{{input.table_name}}"
+                  table_type: "{{input.table_type}}"
+                source: WORKSPACE
+              environment_key: Default
+        - task_key: Logging
+          depends_on:
+            - task_key: has_new_file
+              outcome: "false"
+          notebook_task:
+            notebook_path: /Workspace/Users/rahgoyal3@publicisgroupe.net/Databricks-Certified-Data-Engineer-Professional/7
+              - ETL Pipelines/Job V2 Tasks/Task 2 - Logging
+            base_parameters:
+              job_id: "{{job.id}}"
+              job_time: "{{job.start_time.iso_datetime}}"
+            source: WORKSPACE
+          environment_key: Default
+      queue:
+        enabled: true
+      parameters:
+        - name: catalog
+          default: ${var.catalog}
+        - name: schema
+          default: ${var.schema}
+      environments:
+        - environment_key: Default
+          spec:
+            environment_version: "4"
+      performance_target: PERFORMANCE_OPTIMIZED
